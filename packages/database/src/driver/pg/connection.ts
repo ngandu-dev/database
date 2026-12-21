@@ -65,7 +65,13 @@ export class PgConnection implements DriverConnection {
       this.attachTransactionClientErrorListener(transactionClient);
     }
 
-    await this.getQueryable().query("BEGIN");
+    try {
+      await this.getQueryable().query("BEGIN");
+    } catch (error) {
+      this.releaseTransactionClient(true);
+      throw error;
+    }
+
     this.inTransaction = true;
   }
 
@@ -74,12 +80,7 @@ export class PgConnection implements DriverConnection {
       throw new Error("No active transaction to commit.");
     }
 
-    try {
-      await this.getQueryable().query("COMMIT");
-    } finally {
-      this.inTransaction = false;
-      this.releaseTransactionClient();
-    }
+    await this.endTransaction("COMMIT");
   }
 
   public async rollBack(): Promise<void> {
@@ -87,12 +88,7 @@ export class PgConnection implements DriverConnection {
       throw new Error("No active transaction to roll back.");
     }
 
-    try {
-      await this.getQueryable().query("ROLLBACK");
-    } finally {
-      this.inTransaction = false;
-      this.releaseTransactionClient();
-    }
+    await this.endTransaction("ROLLBACK");
   }
 
   public async getServerVersion(): Promise<string> {
@@ -110,15 +106,12 @@ export class PgConnection implements DriverConnection {
   public async close(): Promise<void> {
     if (this.inTransaction) {
       try {
-        await this.getQueryable().query("ROLLBACK");
+        await this.rollBack();
       } catch {
         // best effort rollback during close
-      } finally {
-        this.inTransaction = false;
       }
     }
 
-    this.releaseTransactionClient();
     this.detachBaseClientErrorListener();
 
     if (this.ownsClient && "end" in this.client && typeof this.client.end === "function") {
@@ -141,13 +134,26 @@ export class PgConnection implements DriverConnection {
     return this.transactionClient ?? this.client;
   }
 
-  private releaseTransactionClient(): void {
+  private async endTransaction(sql: "COMMIT" | "ROLLBACK"): Promise<void> {
+    let ended = false;
+
+    try {
+      await this.getQueryable().query(sql);
+      ended = true;
+    } finally {
+      this.inTransaction = false;
+      this.releaseTransactionClient(!ended);
+    }
+  }
+
+  /** Discards the client when its transaction may still be open, so nobody else borrows it. */
+  private releaseTransactionClient(discard: boolean): void {
     if (this.transactionClient !== null) {
       this.detachTransactionClientErrorListener(this.transactionClient);
     }
 
     if (this.transactionClient?.release !== undefined) {
-      this.transactionClient.release();
+      this.transactionClient.release(discard);
     }
 
     this.transactionClient = null;

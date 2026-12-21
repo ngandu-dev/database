@@ -9,7 +9,7 @@ import type { Statement as DriverStatement } from "./driver/statement";
 import type { Exception } from "./exception";
 import { isDatazenException } from "./exception/_internal";
 import { CommitFailedRollbackOnly } from "./exception/commit-failed-rollback-only";
-import { ConnectionException } from "./exception/connection-exception";
+import { ConnectionLost } from "./exception/connection-lost";
 import { MissingPositionalParameterException } from "./exception/missing-positional-parameter-exception";
 import { NoActiveTransaction } from "./exception/no-active-transaction";
 import { SavepointsNotSupported } from "./exception/savepoints-not-supported";
@@ -62,6 +62,7 @@ export class Connection {
   private exceptionConverter: ExceptionConverter | null = null;
   private databasePlatform: AbstractPlatform | null = null;
   private databasePlatformPromise: Promise<AbstractPlatform> | null = null;
+  private connectionPromise: Promise<DriverConnection> | null = null;
   private resolvingDatabasePlatform = false;
   private parser: SQLParser | null = null;
   private readonly schemaManagerFactory: SchemaManagerFactory;
@@ -386,11 +387,11 @@ export class Connection {
   }
 
   public async beginTransaction(): Promise<void> {
+    const connection = await this.connect();
+
+    this.transactionNestingLevel += 1;
+
     try {
-      const connection = await this.connect();
-
-      this.transactionNestingLevel += 1;
-
       if (this.transactionNestingLevel === 1) {
         await connection.beginTransaction();
         return;
@@ -400,6 +401,8 @@ export class Connection {
         this.getNestedTransactionSavePointName(this.transactionNestingLevel),
       );
     } catch (error) {
+      // The level is already 0 when the connection was lost.
+      this.transactionNestingLevel = Math.max(0, this.transactionNestingLevel - 1);
       throw this.convertException(error, "beginTransaction");
     }
   }
@@ -448,6 +451,7 @@ export class Connection {
     }
 
     const connection = await this.connect();
+    let failure: Exception | null = null;
 
     try {
       if (this.transactionNestingLevel === 1) {
@@ -458,10 +462,11 @@ export class Connection {
         );
       }
     } catch (error) {
-      throw this.convertException(error, "commit");
-    } finally {
-      await this.updateTransactionStateAfterCommit();
+      failure = this.convertException(error, "commit");
     }
+
+    this.transactionNestingLevel = Math.max(0, this.transactionNestingLevel - 1);
+    await this.finishTransaction(failure);
   }
 
   public async rollBack(): Promise<void> {
@@ -469,30 +474,36 @@ export class Connection {
       throw NoActiveTransaction.new();
     }
 
-    try {
-      const connection = await this.connect();
-      if (this.transactionNestingLevel === 1) {
-        this.transactionNestingLevel = 0;
+    const connection = await this.connect();
+    let failure: Exception | null = null;
 
-        try {
-          await connection.rollBack();
-        } finally {
-          this.rollbackOnly = false;
+    if (this.transactionNestingLevel === 1) {
+      this.transactionNestingLevel = 0;
 
-          if (!this.autoCommit) {
-            await this.beginTransaction();
-          }
-        }
-
-        return;
+      try {
+        await connection.rollBack();
+      } catch (error) {
+        failure = this.convertException(error, "rollBack");
       }
 
+      await this.finishTransaction(failure);
+      return;
+    }
+
+    try {
       await this.rollbackSavepoint(
         this.getNestedTransactionSavePointName(this.transactionNestingLevel),
       );
-      this.transactionNestingLevel -= 1;
     } catch (error) {
-      throw this.convertException(error, "rollBack");
+      failure = this.convertException(error, "rollBack");
+    }
+
+    this.transactionNestingLevel = Math.max(0, this.transactionNestingLevel - 1);
+
+    if (failure !== null) {
+      // The nested changes were not undone, so the outer transaction must not commit them.
+      this.rollbackOnly = this.transactionNestingLevel > 0;
+      throw failure;
     }
   }
 
@@ -514,19 +525,21 @@ export class Connection {
 
   public async transactional<T>(fn: (connection: Connection) => Promise<T>): Promise<T> {
     await this.beginTransaction();
+    const nestingLevel = this.transactionNestingLevel;
 
     try {
       const result = await fn(this);
       await this.commit();
       return result;
     } catch (error) {
-      if (this.isTransactionActive()) {
+      // A failed commit has already closed this level, and rolling back again would end the
+      // enclosing transaction.
+      if (this.transactionNestingLevel >= nestingLevel) {
         try {
           await this.rollBack();
-        } catch (rollbackError) {
-          if (!(rollbackError instanceof NoActiveTransaction)) {
-            throw rollbackError;
-          }
+        } catch {
+          // The original error explains the failure. The server often ends the transaction itself,
+          // for example after a deadlock, which makes the rollback fail as well.
         }
       }
 
@@ -654,17 +667,24 @@ export class Connection {
     return columns.map((columnName) => types[columnName] ?? ParameterType.STRING);
   }
 
-  private async updateTransactionStateAfterCommit(): Promise<void> {
-    if (this.transactionNestingLevel !== 0) {
-      this.transactionNestingLevel -= 1;
+  private async finishTransaction(failure: Exception | null): Promise<void> {
+    if (this.transactionNestingLevel === 0) {
+      this.rollbackOnly = false;
+
+      // Without a driver connection, the next connect() starts the transaction.
+      if (!this.autoCommit && this.driverConnection !== null) {
+        try {
+          await this.beginTransaction();
+        } catch (error) {
+          this.resetConnectionState();
+          throw failure ?? error;
+        }
+      }
     }
 
-    if (this.autoCommit || this.transactionNestingLevel !== 0) {
-      return;
+    if (failure !== null) {
+      throw failure;
     }
-
-    this.rollbackOnly = false;
-    await this.beginTransaction();
   }
 
   private async commitAll(): Promise<void> {
@@ -992,8 +1012,19 @@ export class Connection {
       return this.driverConnection;
     }
 
+    // Concurrent first calls must share one driver connection: a second one would replace the
+    // connection on which a transaction may already be open.
+    this.connectionPromise ??= this.openConnection().finally(() => {
+      this.connectionPromise = null;
+    });
+
+    return this.connectionPromise;
+  }
+
+  private async openConnection(): Promise<DriverConnection> {
     try {
-      this.driverConnection = await this.performConnect();
+      const connection = await this.performConnect();
+      this.driverConnection = connection;
       if (!this.resolvingDatabasePlatform) {
         await this.resolveDatabasePlatform();
       }
@@ -1002,9 +1033,12 @@ export class Connection {
         await this.beginTransaction();
       }
 
-      return this.driverConnection;
+      return connection;
     } catch (error) {
-      throw this.convertException(error, "connect");
+      const converted = this.convertException(error, "connect");
+      // Do not keep a half-initialized connection.
+      this.resetConnectionState();
+      throw converted;
     }
   }
 
@@ -1036,11 +1070,28 @@ export class Connection {
     this.exceptionConverter ??= this.driver.getExceptionConverter();
     const converted = this.exceptionConverter.convert(error, { operation, query });
 
-    if (converted instanceof ConnectionException) {
+    // Only a lost connection ends the transaction. After any other error, including permission
+    // errors and request timeouts, the transaction is still open on the server.
+    if (converted instanceof ConnectionLost) {
+      const lostConnection = this.driverConnection;
+      const transactionWasActive = this.transactionNestingLevel > 0;
       this.resetConnectionState();
+
+      if (lostConnection !== null && transactionWasActive) {
+        void this.discardTransaction(lostConnection);
+      }
     }
 
     return converted;
+  }
+
+  private async discardTransaction(connection: DriverConnection): Promise<void> {
+    try {
+      // The rollback is expected to fail; it makes the driver return the connection to its pool.
+      await connection.rollBack();
+    } catch {
+      // Already reported as a lost connection.
+    }
   }
 
   private getDatabasePlatformVersionProvider(): ServerVersionProvider {

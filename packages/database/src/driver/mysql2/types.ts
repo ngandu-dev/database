@@ -8,6 +8,7 @@ export interface MySQL2ConnectionLike extends MySQL2ExecutorLike {
   commit?(): Promise<void> | void;
   rollback?(): Promise<void> | void;
   release?(): void;
+  destroy?(): void;
 }
 
 export interface MySQL2PoolLike extends MySQL2ExecutorLike {

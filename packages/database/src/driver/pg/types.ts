@@ -13,7 +13,7 @@ export interface PgQueryableLike {
 }
 
 export interface PgPoolClientLike extends PgQueryableLike {
-  release?(): void;
+  release?(destroy?: boolean): void;
 }
 
 export interface PgPoolLike extends PgQueryableLike {

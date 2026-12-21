@@ -131,7 +131,8 @@ export class ExceptionConverter implements ExceptionConverterInterface {
 
   private extractCode(errorRecord: Record<string, unknown>): number | string | undefined {
     const errno = errorRecord.errno;
-    if (typeof errno === "number") {
+    // Negative values are operating system errors, which are identified by their string code.
+    if (typeof errno === "number" && errno > 0) {
       return errno;
     }
 

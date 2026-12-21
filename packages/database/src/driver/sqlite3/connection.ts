@@ -64,8 +64,20 @@ export class SQLite3Connection implements DriverConnection {
       throw new Error("No active transaction to commit.");
     }
 
-    await this.execSql("COMMIT");
-    this.inTransaction = false;
+    try {
+      await this.execSql("COMMIT");
+    } catch (error) {
+      // SQLite keeps the transaction open when COMMIT fails.
+      try {
+        await this.execSql("ROLLBACK");
+      } catch {
+        // SQLite may already have rolled back.
+      }
+
+      throw error;
+    } finally {
+      this.inTransaction = false;
+    }
   }
 
   public async rollBack(): Promise<void> {
@@ -73,8 +85,11 @@ export class SQLite3Connection implements DriverConnection {
       throw new Error("No active transaction to roll back.");
     }
 
-    await this.execSql("ROLLBACK");
-    this.inTransaction = false;
+    try {
+      await this.execSql("ROLLBACK");
+    } finally {
+      this.inTransaction = false;
+    }
   }
 
   public async getServerVersion(): Promise<string> {

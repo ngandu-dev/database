@@ -58,9 +58,11 @@ export class MSSQLConnection implements DriverConnection {
       throw new Error("A transaction is already active on this connection.");
     }
 
-    const transaction = this.pool.transaction();
-    await transaction.begin();
-    this.transaction = transaction;
+    await this.runSerial(async () => {
+      const transaction = this.pool.transaction();
+      await transaction.begin();
+      this.transaction = transaction;
+    });
   }
 
   public async commit(): Promise<void> {
@@ -69,8 +71,13 @@ export class MSSQLConnection implements DriverConnection {
       throw new Error("No active transaction to commit.");
     }
 
-    await transaction.commit();
-    this.transaction = null;
+    await this.runSerial(async () => {
+      try {
+        await transaction.commit();
+      } finally {
+        this.transaction = null;
+      }
+    });
   }
 
   public async rollBack(): Promise<void> {
@@ -79,8 +86,18 @@ export class MSSQLConnection implements DriverConnection {
       throw new Error("No active transaction to roll back.");
     }
 
-    await transaction.rollback();
-    this.transaction = null;
+    await this.runSerial(async () => {
+      try {
+        await transaction.rollback();
+      } catch (error) {
+        // The server has already rolled back, for example because of a deadlock.
+        if ((error as { code?: unknown } | null)?.code !== "EABORT") {
+          throw error;
+        }
+      } finally {
+        this.transaction = null;
+      }
+    });
   }
 
   public async getServerVersion(): Promise<string> {
@@ -93,8 +110,11 @@ export class MSSQLConnection implements DriverConnection {
 
   public async close(): Promise<void> {
     if (this.transaction !== null) {
-      await this.transaction.rollback();
-      this.transaction = null;
+      try {
+        await this.rollBack();
+      } catch {
+        // best effort rollback during close
+      }
     }
 
     if (this.ownsClient && this.pool.close !== undefined) {

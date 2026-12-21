@@ -54,7 +54,13 @@ export class MySQL2Connection implements DriverConnection {
       throw new Error("The provided mysql2 connection does not support beginTransaction().");
     }
 
-    await connection.beginTransaction();
+    try {
+      await connection.beginTransaction();
+    } catch (error) {
+      this.releaseTransactionConnection(connection, true);
+      throw error;
+    }
+
     this.transactionConnection = connection;
   }
 
@@ -68,12 +74,7 @@ export class MySQL2Connection implements DriverConnection {
       throw new Error("The provided mysql2 connection does not support commit().");
     }
 
-    try {
-      await connection.commit();
-    } finally {
-      this.releaseTransactionConnection(connection);
-      this.transactionConnection = null;
-    }
+    await this.endTransaction(connection, () => connection.commit?.());
   }
 
   public async rollBack(): Promise<void> {
@@ -86,12 +87,7 @@ export class MySQL2Connection implements DriverConnection {
       throw new Error("The provided mysql2 connection does not support rollback().");
     }
 
-    try {
-      await connection.rollback();
-    } finally {
-      this.releaseTransactionConnection(connection);
-      this.transactionConnection = null;
-    }
+    await this.endTransaction(connection, () => connection.rollback?.());
   }
 
   public async getServerVersion(): Promise<string> {
@@ -104,8 +100,11 @@ export class MySQL2Connection implements DriverConnection {
 
   public async close(): Promise<void> {
     if (this.transactionConnection !== null) {
-      this.releaseTransactionConnection(this.transactionConnection);
-      this.transactionConnection = null;
+      try {
+        await this.rollBack();
+      } catch {
+        // best effort rollback during close
+      }
     }
 
     if (this.ownsClient && "end" in this.client && typeof this.client.end === "function") {
@@ -130,17 +129,33 @@ export class MySQL2Connection implements DriverConnection {
     return this.client as MySQL2ConnectionLike;
   }
 
-  private releaseTransactionConnection(connection: MySQL2ConnectionLike): void {
-    const canReleaseBorrowedConnection =
-      "getConnection" in this.client && typeof this.client.getConnection === "function";
+  private async endTransaction(
+    connection: MySQL2ConnectionLike,
+    end: () => Promise<void> | void,
+  ): Promise<void> {
+    let ended = false;
 
-    if (
-      canReleaseBorrowedConnection &&
-      "release" in connection &&
-      typeof connection.release === "function"
-    ) {
-      connection.release();
+    try {
+      await end();
+      ended = true;
+    } finally {
+      this.transactionConnection = null;
+      this.releaseTransactionConnection(connection, !ended);
     }
+  }
+
+  /** Discards the connection when its transaction may still be open, so nobody else borrows it. */
+  private releaseTransactionConnection(connection: MySQL2ConnectionLike, discard: boolean): void {
+    if (!("getConnection" in this.client) || typeof this.client.getConnection !== "function") {
+      return;
+    }
+
+    if (discard && typeof connection.destroy === "function") {
+      connection.destroy();
+      return;
+    }
+
+    connection.release?.();
   }
 
   private async executeRaw(sql: string, parameters: unknown[]): Promise<unknown> {

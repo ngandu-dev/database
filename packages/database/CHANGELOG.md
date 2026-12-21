@@ -1,5 +1,18 @@
 # @ngandu-dev/database
 
+## 3.0.8
+
+### Patch Changes
+
+- Keep the transaction open after permission errors and request timeouts. Previously the connection forgot the transaction, so later statements could run outside it and commit on their own. Only a lost connection now resets the transaction state. Code that catches such an error in a manually started transaction must call `rollBack()`; `transactional()` already does.
+- Report the original error from `transactional()` instead of a failed rollback, so deadlocks surface as `DeadlockException`.
+- End the transaction when commit or rollback fails, so the connection can be used again. If the outcome is unknown, the MySQL or PostgreSQL connection is discarded instead of going back to the pool.
+- Keep the outer transaction when a nested commit fails, and mark it rollback-only when a nested rollback fails.
+- Reset the nesting level when a transaction cannot be started.
+- Roll back open MySQL transactions on `close()` before returning the connection to the pool.
+- Share one driver connection between concurrent first calls.
+- Classify network errors on established connections as `ConnectionLost` for MySQL, PostgreSQL, and SQL Server, and return the lost connection to its pool.
+
 ## 3.0.7
 
 ### Patch Changes

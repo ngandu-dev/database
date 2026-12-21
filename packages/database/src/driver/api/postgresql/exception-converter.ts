@@ -22,6 +22,7 @@ const FOREIGN_KEY_CONSTRAINT_SQLSTATES = new Set(["23503"]);
 const NOT_NULL_CONSTRAINT_SQLSTATES = new Set(["23502"]);
 const DEADLOCK_SQLSTATES = new Set(["40001", "40P01"]);
 const SYNTAX_SQLSTATES = new Set(["42601"]);
+const CONNECTION_LOST_CODES = new Set(["ECONNRESET", "EPIPE"]);
 const CONNECTION_SQLSTATES = new Set(["57P01", "57P02", "57P03"]);
 
 export class ExceptionConverter implements ExceptionConverterInterface {
@@ -80,7 +81,10 @@ export class ExceptionConverter implements ExceptionConverterInterface {
       return new ConnectionException(details.message, details);
     }
 
-    if (this.isConnectionLostMessage(details.message)) {
+    if (
+      (typeof details.code === "string" && CONNECTION_LOST_CODES.has(details.code)) ||
+      this.isConnectionLostMessage(details.message)
+    ) {
       return new ConnectionLost(details.message, details);
     }
 

@@ -1,4 +1,5 @@
 import { ConnectionException } from "../../../exception/connection-exception";
+import { ConnectionLost } from "../../../exception/connection-lost";
 import { DatabaseObjectNotFoundException } from "../../../exception/database-object-not-found-exception";
 import { DeadlockException } from "../../../exception/deadlock-exception";
 import { DriverException, type DriverExceptionDetails } from "../../../exception/driver-exception";
@@ -30,6 +31,7 @@ const CONNECTION_ERROR_STRINGS = new Set([
   "ESOCKET",
   "ETIMEOUT",
 ]);
+const CONNECTION_LOST_STRINGS = new Set(["ECONNCLOSED", "ECONNRESET", "ESOCKET"]);
 const SQL_SYNTAX_CODES = new Set([102, 156]);
 
 export class ExceptionConverter implements ExceptionConverterInterface {
@@ -74,6 +76,10 @@ export class ExceptionConverter implements ExceptionConverterInterface {
 
     if (typeof details.code === "number" && SQL_SYNTAX_CODES.has(details.code)) {
       return new SyntaxErrorException(details.message, details);
+    }
+
+    if (this.isConnectionLost(error, details.code)) {
+      return new ConnectionLost(details.message, details);
     }
 
     if (this.isConnectionError(details.code)) {
@@ -143,6 +149,15 @@ export class ExceptionConverter implements ExceptionConverterInterface {
     }
 
     return "mssql driver error.";
+  }
+
+  private isConnectionLost(error: unknown, code: number | string | undefined): boolean {
+    // mssql reports failures to establish a connection as ConnectionError, with the same codes.
+    return (
+      typeof code === "string" &&
+      CONNECTION_LOST_STRINGS.has(code) &&
+      this.asRecord(error).name !== "ConnectionError"
+    );
   }
 
   private isConnectionError(code: number | string | undefined): boolean {

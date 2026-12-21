@@ -169,6 +169,22 @@ export class PrimaryReadReplicaConnection extends Connection {
     this.resetConnectionState();
   }
 
+  protected override resetConnectionState(): void {
+    const current = this.getWrappedDriverConnection();
+
+    if (current !== null) {
+      if (this.connections.primary === current) {
+        this.connections.primary = null;
+      }
+
+      if (this.connections.replica === current) {
+        this.connections.replica = null;
+      }
+    }
+
+    super.resetConnectionState();
+  }
+
   protected override async performConnect(connectionName?: string): Promise<DriverConnection> {
     const requestedConnectionChange = connectionName !== undefined;
     const requestedName = (connectionName ?? "replica") as string;
