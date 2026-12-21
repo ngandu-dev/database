@@ -4,7 +4,8 @@ import { decodeDatabasePath, normalizeNetworkScheme, parseDatabaseUrl } from "./
 
 export async function createSqlServerParameters(dsn: string): Promise<Record<string, unknown>> {
   const url = parseDatabaseUrl(normalizeNetworkScheme(dsn, "mssql"));
-  const mssql = await import("mssql");
+  const mssqlModule = await import("mssql");
+  const mssql = mssqlModule.default ?? mssqlModule;
   const database = decodeDatabasePath(url.pathname);
   const pool: MSSQLConnectionPool = new mssql.ConnectionPool({
     server: url.hostname,

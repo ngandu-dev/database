@@ -4,6 +4,7 @@
 
 ### Patch Changes
 
+- Fix a startup crash with SQL Server URLs when running under Node.js (`ConnectionPool is not a constructor`).
 - Raise the `zod` minimum to 4.6.7 to resolve a memory exhaustion advisory, and raise the MCP SDK, `mssql`, `mysql2`, and `pg` minimums to their current compatible releases.
 - `mysql2` no longer retrieves the server public key over unencrypted connections by default. MySQL 8 connections without TLS may need the `ssl`, `serverPublicKey`, or `allowPublicKeyRetrieval` URL parameter; see the README.
 - Updated dependencies
