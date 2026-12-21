@@ -15,9 +15,9 @@ export async function setupSqlServerReader(adminUrl: string): Promise<void> {
     await master.request().batch(`
 IF DB_ID('datazen') IS NULL CREATE DATABASE datazen;
 IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'datazen_reader')
-  CREATE LOGIN datazen_reader WITH PASSWORD = 'reader';
+  CREATE LOGIN datazen_reader WITH PASSWORD = 'Reader123!';
 ELSE
-  ALTER LOGIN datazen_reader WITH PASSWORD = 'reader';
+  ALTER LOGIN datazen_reader WITH PASSWORD = 'Reader123!';
 `);
   } finally {
     await master.close();

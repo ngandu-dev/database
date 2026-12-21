@@ -69,6 +69,14 @@ Supported URL schemes are:
 - SQL Server: `mssql`, `sqlserver`
 - SQLite: `sqlite`, `sqlite3`, `file`
 
+#### MySQL 8 authentication
+
+`mysql2` refuses to request the server's RSA public key over an unencrypted connection. MySQL 8 accounts that use `caching_sha2_password` can then fail with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. Add one of these URL-encoded query parameters:
+
+- `ssl=%7B%22rejectUnauthorized%22%3Atrue%7D`: connect over TLS and verify the certificate (recommended).
+- `serverPublicKey=<URL-encoded PEM>`: supply the server's trusted public key.
+- `allowPublicKeyRetrieval=true`: accept an untrusted key. Anyone on the network path could recover the password, so limit this to local development.
+
 Do not put a connection URL in command arguments, source control, or a committed Codex configuration.
 
 ### Codex integration

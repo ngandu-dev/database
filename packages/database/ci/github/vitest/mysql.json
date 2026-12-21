@@ -6,13 +6,15 @@
     "port": 3306,
     "user": "datazen",
     "password": "datazen",
-    "database": "datazen"
+    "database": "datazen",
+    "allowPublicKeyRetrieval": true
   },
   "privilegedConnection": {
     "host": "127.0.0.1",
     "port": 3306,
     "user": "root",
     "password": "root",
-    "database": "datazen"
+    "database": "datazen",
+    "allowPublicKeyRetrieval": true
   }
 }

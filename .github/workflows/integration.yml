@@ -77,12 +77,12 @@ jobs:
       - name: Provision read-only MCP account
         env:
           MCP_TEST_DRIVER: mysql
-          MCP_ADMIN_DATABASE_URL: mysql://root:root@127.0.0.1:3306/datazen
+          MCP_ADMIN_DATABASE_URL: mysql://root:root@127.0.0.1:3306/datazen?allowPublicKeyRetrieval=true
         run: bun packages/database-mcp/scripts/setup-integration-reader.ts
       - name: Run MySQL MCP protocol tests
         env:
           MCP_TEST_DRIVER: mysql
-          MCP_READER_DATABASE_URL: mysql://datazen_reader:reader@127.0.0.1:3306/datazen
+          MCP_READER_DATABASE_URL: mysql://datazen_reader:reader@127.0.0.1:3306/datazen?allowPublicKeyRetrieval=true
         run: bun run --filter @ngandu-dev/database-mcp test
 
   mariadb:
@@ -214,5 +214,5 @@ jobs:
       - name: Run SQL Server MCP protocol tests
         env:
           MCP_TEST_DRIVER: sqlserver
-          MCP_READER_DATABASE_URL: mssql://datazen_reader:reader@127.0.0.1:1433/datazen?encrypt=false&trustServerCertificate=true
+          MCP_READER_DATABASE_URL: mssql://datazen_reader:Reader123%21@127.0.0.1:1433/datazen?encrypt=false&trustServerCertificate=true
         run: bun run --filter @ngandu-dev/database-mcp test

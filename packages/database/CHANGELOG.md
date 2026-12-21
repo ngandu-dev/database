@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - Raise the `semver` minimum to 7.8.6 to resolve a ReDoS advisory, and update the locked development dependency graph to patched versions.
+- Document how to connect to MySQL 8 with recent `mysql2` releases, which no longer retrieve the server public key over unencrypted connections by default.
 - Updated dependencies
   - @ngandu-dev/query-builder@3.0.5
 

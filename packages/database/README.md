@@ -28,6 +28,14 @@ bun add @ngandu-dev/database mysql2
 
 Use `pg`, `sqlite3`, or `mssql` instead of `mysql2` for another platform.
 
+### MySQL 8 authentication
+
+Recent `mysql2` releases, including 3.27.0, refuse to request the server's RSA public key over an unencrypted connection. MySQL 8 accounts that use `caching_sha2_password` can then fail with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. When you create the `mysql2` connection or pool, use one of these options:
+
+- `ssl`: connect over TLS (recommended).
+- `serverPublicKey`: supply the server's trusted public key in PEM format.
+- `allowPublicKeyRetrieval: true`: accept an untrusted key. Anyone on the network path could recover the password, so limit this to local development.
+
 ## Quick start
 
 ```ts

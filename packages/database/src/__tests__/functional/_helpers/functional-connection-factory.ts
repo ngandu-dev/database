@@ -244,6 +244,12 @@ async function createMySQL2DriverManagerParams(
   const collation = readEnv(target.platform, "COLLATION", "utf8mb4_general_ci", role);
 
   const config = {
+    allowPublicKeyRetrieval: readBooleanEnv(
+      target.platform,
+      "ALLOW_PUBLIC_KEY_RETRIEVAL",
+      false,
+      role,
+    ),
     bigNumberStrings: false,
     charset,
     database: readEnv(target.platform, "DATABASE", "datazen", role),
