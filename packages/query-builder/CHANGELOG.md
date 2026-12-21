@@ -1,5 +1,11 @@
 # @ngandu-dev/query-builder
 
+## 3.0.5
+
+### Patch Changes
+
+- Update the locked development dependency graph to resolve security advisories in Vite, Vitest, semver, tar, tedious, and cross-spawn.
+
 ## 3.0.4
 
 ### Patch Changes

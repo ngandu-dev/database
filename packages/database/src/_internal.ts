@@ -207,20 +207,7 @@ export function assert(condition: unknown, message?: string | Error): asserts co
 }
 
 export type VersionCompareOperator =
-  | "<"
-  | "lt"
-  | "<="
-  | "le"
-  | ">"
-  | "gt"
-  | ">="
-  | "ge"
-  | "=="
-  | "="
-  | "eq"
-  | "!="
-  | "<>"
-  | "ne";
+  "<" | "lt" | "<=" | "le" | ">" | "gt" | ">=" | "ge" | "==" | "=" | "eq" | "!=" | "<>" | "ne";
 
 export function version_compare(version1: string, version2: string): -1 | 0 | 1;
 export function version_compare(

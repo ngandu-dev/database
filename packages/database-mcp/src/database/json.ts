@@ -4,13 +4,7 @@ export interface BinaryJsonValue {
 }
 
 export type JsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | BinaryJsonValue
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  null | boolean | number | string | BinaryJsonValue | JsonValue[] | { [key: string]: JsonValue };
 
 export function normalizeJson(value: unknown): JsonValue {
   if (value === null || typeof value === "boolean" || typeof value === "string") {

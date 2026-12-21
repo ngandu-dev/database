@@ -1,5 +1,11 @@
 # @ngandu-dev/query-formatter
 
+## 2.0.3
+
+### Patch Changes
+
+- Update the locked development dependency graph to resolve security advisories in Vite, Vitest, semver, tar, tedious, and cross-spawn.
+
 ## 2.0.2
 
 ### Patch Changes

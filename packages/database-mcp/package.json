@@ -1,6 +1,6 @@
 {
   "name": "@ngandu-dev/database-mcp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A local database context and SQL execution MCP server powered by @ngandu-dev/database.",
   "license": "MIT",
   "author": "Bernard Ngandu <bernard@ngandu.dev>",
@@ -31,16 +31,16 @@
     "check:package": "publint"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.3.1",
-    "@ngandu-dev/database": "3.0.5",
-    "mssql": "^12.7.0",
-    "mysql2": "^3.23.3",
-    "pg": "^8.23.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@ngandu-dev/database": "3.0.6",
+    "mssql": "^12.8.9",
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1",
     "sqlite3": "^6.0.1",
-    "zod": "^4.2.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.3.1"
+    "@modelcontextprotocol/client": "^2.6.0"
   },
   "keywords": [
     "mcp",

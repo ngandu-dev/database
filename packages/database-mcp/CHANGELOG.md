@@ -1,5 +1,13 @@
 # @ngandu-dev/database-mcp
 
+## 1.0.3
+
+### Patch Changes
+
+- Raise the `zod` minimum to 4.6.7 to resolve a memory exhaustion advisory, and raise the MCP SDK, `mssql`, `mysql2`, and `pg` minimums to their current compatible releases.
+- Updated dependencies
+  - @ngandu-dev/database@3.0.6
+
 ## 1.0.2
 
 ### Patch Changes

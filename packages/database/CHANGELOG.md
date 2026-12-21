@@ -1,5 +1,13 @@
 # @ngandu-dev/database
 
+## 3.0.6
+
+### Patch Changes
+
+- Raise the `semver` minimum to 7.8.6 to resolve a ReDoS advisory, and update the locked development dependency graph to patched versions.
+- Updated dependencies
+  - @ngandu-dev/query-builder@3.0.5
+
 ## 3.0.5
 
 ### Patch Changes
