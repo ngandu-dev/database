@@ -16,4 +16,10 @@ export default defineConfig({
   clean: true,
   format: ["cjs", "esm"],
   dts: true,
+  // Error names and messages expose class names, so minification must not rename them.
+  keepNames: true,
+  // Share classes and the type registry between entry points, for CommonJS too.
+  splitting: true,
+  // Emits CommonJS chunks through Rollup; tsup's default converter breaks minified code.
+  treeshake: { moduleSideEffects: "no-external" },
 });

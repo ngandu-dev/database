@@ -86,7 +86,7 @@ export class Comparator extends BaseComparator {
   }
 
   private isMariaDbJsonColumn(column: { getType(): unknown }): boolean {
-    if (!this.mysqlPlatform.constructor.name.includes("MariaDB")) {
+    if (!this.mysqlPlatform.isMariaDB()) {
       return false;
     }
 

@@ -12,6 +12,11 @@ import type { KeywordList } from "./keywords/keyword-list";
 import { MySQLKeywords } from "./keywords/mysql-keywords";
 
 export abstract class AbstractMySQLPlatform extends AbstractPlatform {
+  /** @internal */
+  public isMariaDB(): boolean {
+    return false;
+  }
+
   public static readonly LENGTH_LIMIT_TINYTEXT = 255;
   public static readonly LENGTH_LIMIT_TEXT = 65535;
   public static readonly LENGTH_LIMIT_MEDIUMTEXT = 16777215;

@@ -725,11 +725,7 @@ function parseCreateOptions(value: string | null): Record<string, string | true>
 }
 
 function isMariaDBPlatform(platform: unknown): boolean {
-  if (platform === null || platform === undefined || typeof platform !== "object") {
-    return false;
-  }
-
-  return platform.constructor.name.includes("MariaDB");
+  return platform instanceof AbstractMySQLPlatform && platform.isMariaDB();
 }
 
 function stripPossiblyQuotedIdentifier(identifier: string): string {

@@ -1,3 +1,1 @@
-import { UnknownDriver } from "./unknown-driver";
-
-export class UnknownDriverException extends UnknownDriver {}
+export { UnknownDriver as UnknownDriverException } from "./unknown-driver";

@@ -14,7 +14,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["src/**/*.test.ts"],
-    exclude: ["references/**", "dist/**", "node_modules/**"],
+    exclude: ["references/**", "dist/**", "node_modules/**", "src/__tests__/package/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov", "json-summary"],

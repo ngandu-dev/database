@@ -160,6 +160,8 @@ Useful transaction-related exceptions include:
 - `RollbackOnlyException`
 - `DeadlockException`
 
+Import them from `@ngandu-dev/database/exception` to use them with `instanceof`.
+
 For retry logic, catch `DeadlockException` (or broader driver exceptions) and
 apply your own retry policy at the application level.
 

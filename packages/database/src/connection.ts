@@ -36,6 +36,7 @@ import type { SQLParser } from "./sql/parser/sql-parser";
 import type { Visitor } from "./sql/parser/visitor";
 import { Statement } from "./statement";
 import { TransactionIsolationLevel } from "./transaction-isolation-level";
+import { registerBuiltInTypes } from "./types/register-built-in-types";
 import { Type } from "./types/type";
 
 type AssociativeRow = Record<string, unknown>;
@@ -72,6 +73,7 @@ export class Connection {
     driver: Driver,
     private readonly configuration: Configuration = new Configuration(),
   ) {
+    registerBuiltInTypes();
     this.autoCommit = this.configuration.getAutoCommit();
     this.driver = this.wrapDriverWithMiddlewares(driver);
     this.schemaManagerFactory =

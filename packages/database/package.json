@@ -1,11 +1,14 @@
 {
   "name": "@ngandu-dev/database",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "description": "A TypeScript database abstraction layer inspired by Doctrine DBAL.",
   "license": "MIT",
   "author": "Bernard Ngandu <bernard@ngandu.dev>",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/types.js",
+    "./dist/types.cjs"
+  ],
   "source": "./src/_index.ts",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -133,7 +136,8 @@
     "test:coverage": "vitest run --config vitest.unit.config.ts --coverage",
     "test:functional": "bun scripts/test-functional.mjs",
     "test:functional:local": "bun scripts/test-functional-local.mjs",
-    "check:package": "publint && attw --pack . --profile node16"
+    "test:dist": "vitest run --config vitest.dist.config.ts",
+    "check:package": "publint && attw --pack . --profile node16 && bun run test:dist"
   },
   "keywords": [
     "database",

@@ -13,6 +13,14 @@ import { UnionSQLBuilder } from "../sql/builder/union-sql-builder";
 import { WithSQLBuilder } from "../sql/builder/with-sql-builder";
 import { Parser } from "../sql/parser";
 import { TransactionIsolationLevel } from "../transaction-isolation-level";
+import { BigIntType } from "../types/big-int-type";
+import { BooleanType } from "../types/boolean-type";
+import { DateTimeType } from "../types/date-time-type";
+import { DateTimeTzType } from "../types/date-time-tz-type";
+import { DateType } from "../types/date-type";
+import { IntegerType } from "../types/integer-type";
+import { SmallIntType } from "../types/small-int-type";
+import { TimeType } from "../types/time-type";
 import { DateIntervalUnit } from "./date-interval-unit";
 import { NoColumnsSpecifiedForTable } from "./exception/no-columns-specified-for-table";
 import { NotSupported } from "./exception/not-supported";
@@ -932,25 +940,25 @@ export abstract class AbstractPlatform implements QueryBuilderPlatform, UnionSQL
       return ` DEFAULT ${this.quoteStringLiteral(String(defaultValue))}`;
     }
 
-    const typeName = getColumnTypeName(column.type);
+    const type = column.type;
 
-    if (isIntegerMappingTypeName(typeName)) {
+    if (isIntegerMappingType(type)) {
       return ` DEFAULT ${String(defaultValue)}`;
     }
 
-    if (isDateTimeMappingTypeName(typeName) && defaultValue === this.getCurrentTimestampSQL()) {
+    if (isDateTimeMappingType(type) && defaultValue === this.getCurrentTimestampSQL()) {
       return ` DEFAULT ${this.getCurrentTimestampSQL()}`;
     }
 
-    if (isTimeMappingTypeName(typeName) && defaultValue === this.getCurrentTimeSQL()) {
+    if (type instanceof TimeType && defaultValue === this.getCurrentTimeSQL()) {
       return ` DEFAULT ${this.getCurrentTimeSQL()}`;
     }
 
-    if (isDateMappingTypeName(typeName) && defaultValue === this.getCurrentDateSQL()) {
+    if (type instanceof DateType && defaultValue === this.getCurrentDateSQL()) {
       return ` DEFAULT ${this.getCurrentDateSQL()}`;
     }
 
-    if (isBooleanTypeName(typeName)) {
+    if (type instanceof BooleanType) {
       return ` DEFAULT ${String(this.convertBooleans(defaultValue))}`;
     }
 
@@ -1600,37 +1608,10 @@ export abstract class AbstractPlatform implements QueryBuilderPlatform, UnionSQL
   ): void {}
 }
 
-function getColumnTypeName(type: unknown): string {
-  if (type === null || type === undefined || typeof type !== "object") {
-    return "";
-  }
-
-  return type.constructor.name;
+function isIntegerMappingType(type: unknown): boolean {
+  return type instanceof IntegerType || type instanceof SmallIntType || type instanceof BigIntType;
 }
 
-function isIntegerMappingTypeName(typeName: string): boolean {
-  return ["IntegerType", "SmallIntType", "BigIntType"].includes(typeName);
-}
-
-function isBooleanTypeName(typeName: string): boolean {
-  return typeName === "BooleanType";
-}
-
-function isDateTimeMappingTypeName(typeName: string): boolean {
-  return [
-    "DateTimeType",
-    "DateTimeImmutableType",
-    "DateTimeTzType",
-    "DateTimeTzImmutableType",
-    "VarDateTimeType",
-    "VarDateTimeImmutableType",
-  ].includes(typeName);
-}
-
-function isTimeMappingTypeName(typeName: string): boolean {
-  return ["TimeType", "TimeImmutableType"].includes(typeName);
-}
-
-function isDateMappingTypeName(typeName: string): boolean {
-  return ["DateType", "DateImmutableType"].includes(typeName);
+function isDateTimeMappingType(type: unknown): boolean {
+  return type instanceof DateTimeType || type instanceof DateTimeTzType;
 }

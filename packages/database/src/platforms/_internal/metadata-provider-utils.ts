@@ -3,6 +3,7 @@ import { MatchType } from "../../schema/foreign-key-constraint/match-type";
 import { ReferentialAction } from "../../schema/foreign-key-constraint/referential-action";
 import { IndexType } from "../../schema/index/index-type";
 import { Types } from "../../types/types";
+import { AbstractMySQLPlatform } from "../abstract-mysql-platform";
 import type { AbstractPlatform } from "../abstract-platform";
 
 export function pickString(row: Record<string, unknown>, ...keys: string[]): string | null {
@@ -341,9 +342,9 @@ function normalizeDefaultValue(
     return value;
   }
 
-  const vendor = platform.constructor.name;
-  const isMariaDb = vendor.includes("MariaDB");
-  const isMySql = vendor.includes("MySQL");
+  const isMySqlFamily = platform instanceof AbstractMySQLPlatform;
+  const isMariaDb = isMySqlFamily && platform.isMariaDB();
+  const isMySql = isMySqlFamily && !isMariaDb;
 
   let normalized = value.trim();
 

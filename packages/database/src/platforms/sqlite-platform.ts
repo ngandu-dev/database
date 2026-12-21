@@ -1,6 +1,9 @@
 import type { Connection } from "../connection";
 import { SQLiteSchemaManager } from "../schema/sqlite-schema-manager";
 import { TransactionIsolationLevel } from "../transaction-isolation-level";
+import { DateTimeType } from "../types/date-time-type";
+import { DateType } from "../types/date-type";
+import { TimeType } from "../types/time-type";
 import { Types } from "../types/types";
 import { AbstractPlatform } from "./abstract-platform";
 import { DateIntervalUnit } from "./date-interval-unit";
@@ -318,12 +321,9 @@ export class SQLitePlatform extends AbstractPlatform {
       const requiresRebuild =
         typeof definition.columnDefinition === "string" ||
         definition.autoincrement === true ||
-        (this.sqliteTypeHasConstructorName(type, "DateTimeType") &&
-          defaultValue === this.getCurrentTimestampSQL()) ||
-        (this.sqliteTypeHasConstructorName(type, "DateType") &&
-          defaultValue === this.getCurrentDateSQL()) ||
-        (this.sqliteTypeHasConstructorName(type, "TimeType") &&
-          defaultValue === this.getCurrentTimeSQL());
+        (type instanceof DateTimeType && defaultValue === this.getCurrentTimestampSQL()) ||
+        (type instanceof DateType && defaultValue === this.getCurrentDateSQL()) ||
+        (type instanceof TimeType && defaultValue === this.getCurrentTimeSQL());
 
       if (requiresRebuild) {
         return false;
@@ -702,23 +702,15 @@ export class SQLitePlatform extends AbstractPlatform {
     const rightDef = this.sqliteInvoke<Record<string, unknown>>(right, "toArray") ?? {};
 
     return (
+      sqliteTypeIdentity(leftDef.type) === sqliteTypeIdentity(rightDef.type) &&
       JSON.stringify(this.normalizeSqliteRenameCandidate(leftDef)) ===
-      JSON.stringify(this.normalizeSqliteRenameCandidate(rightDef))
+        JSON.stringify(this.normalizeSqliteRenameCandidate(rightDef))
     );
   }
 
   private normalizeSqliteRenameCandidate(
     definition: Record<string, unknown>,
   ): Record<string, unknown> {
-    const rawType = definition.type;
-    const typeIdentity =
-      typeof rawType === "string"
-        ? rawType.toLowerCase()
-        : typeof (rawType as { constructor?: { name?: unknown } } | null)?.constructor?.name ===
-            "string"
-          ? String((rawType as { constructor: { name: string } }).constructor.name)
-          : "";
-
     return {
       autoincrement: definition.autoincrement === true,
       fixed: definition.fixed === true,
@@ -726,18 +718,17 @@ export class SQLitePlatform extends AbstractPlatform {
       notnull: definition.notnull !== false,
       precision: typeof definition.precision === "number" ? definition.precision : null,
       scale: typeof definition.scale === "number" ? definition.scale : 0,
-      type: typeIdentity,
       unsigned: definition.unsigned === true,
     };
   }
+}
 
-  private sqliteTypeHasConstructorName(type: unknown, constructorName: string): boolean {
-    if (type === null || typeof type !== "object") {
-      return false;
-    }
-
-    return (type as { constructor?: { name?: unknown } }).constructor?.name === constructorName;
+function sqliteTypeIdentity(type: unknown): unknown {
+  if (typeof type === "string") {
+    return type.toLowerCase();
   }
+
+  return type !== null && typeof type === "object" ? type.constructor : null;
 }
 
 function hasAutoIncrementFlag(column: Record<string, unknown>): boolean {

@@ -6,6 +6,11 @@ import { MariaDBKeywords } from "./keywords/mariadb-keywords";
 import { MySQLMetadataProvider } from "./mysql/mysql-metadata-provider";
 
 export class MariaDBPlatform extends AbstractMySQLPlatform {
+  /** @internal */
+  public override isMariaDB(): boolean {
+    return true;
+  }
+
   public override getListDatabasesSQL(): string {
     return "SHOW DATABASES";
   }

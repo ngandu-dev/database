@@ -1,3 +1,1 @@
-import { DriverRequired } from "./driver-required";
-
-export class DriverRequiredException extends DriverRequired {}
+export { DriverRequired as DriverRequiredException } from "./driver-required";

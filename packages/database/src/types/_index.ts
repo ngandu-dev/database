@@ -1,9 +1,11 @@
+import { registerBuiltInTypes } from "./register-built-in-types";
+
 export * from "./ascii-string-type";
 export * from "./big-int-type";
 export * from "./binary-type";
 export * from "./blob-type";
 export * from "./boolean-type";
-export type * from "./conversion-exception";
+export * from "./conversion-exception";
 export * from "./date-immutable-type";
 export * from "./date-interval-type";
 export * from "./date-time-immutable-type";
@@ -13,17 +15,17 @@ export * from "./date-time-tz-type";
 export * from "./date-type";
 export * from "./decimal-type";
 export * from "./enum-type";
-export type * from "./exception/invalid-format";
-export type * from "./exception/invalid-type";
-export type * from "./exception/serialization-failed";
-export type * from "./exception/type-already-registered";
-export type * from "./exception/type-argument-count-exception";
-export type * from "./exception/type-not-found";
-export type * from "./exception/type-not-registered";
-export type * from "./exception/types-already-exists";
-export type * from "./exception/types-exception";
-export type * from "./exception/unknown-column-type";
-export type * from "./exception/value-not-convertible";
+export * from "./exception/invalid-format";
+export * from "./exception/invalid-type";
+export * from "./exception/serialization-failed";
+export * from "./exception/type-already-registered";
+export * from "./exception/type-argument-count-exception";
+export * from "./exception/type-not-found";
+export * from "./exception/type-not-registered";
+export * from "./exception/types-already-exists";
+export * from "./exception/types-exception";
+export * from "./exception/unknown-column-type";
+export * from "./exception/value-not-convertible";
 export * from "./float-type";
 export * from "./guid-type";
 export * from "./integer-type";
@@ -44,3 +46,7 @@ export * from "./type-registry";
 export * from "./types";
 export * from "./var-date-time-immutable-type";
 export * from "./var-date-time-type";
+
+// Importing `Type` from this entry point must be enough to resolve built-in types.
+// package.json lists the built file under "sideEffects" so bundlers keep this call.
+registerBuiltInTypes();

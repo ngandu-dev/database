@@ -1,3 +1,1 @@
-import { CommitFailedRollbackOnly } from "./commit-failed-rollback-only";
-
-export class RollbackOnlyException extends CommitFailedRollbackOnly {}
+export { CommitFailedRollbackOnly as RollbackOnlyException } from "./commit-failed-rollback-only";

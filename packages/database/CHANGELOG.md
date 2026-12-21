@@ -1,5 +1,16 @@
 # @ngandu-dev/database
 
+## 3.0.7
+
+### Patch Changes
+
+- Export exception classes at runtime from `@ngandu-dev/database/exception`, `/types`, `/platforms`, and `/driver`, so they work with `instanceof`. The documented names `NoActiveTransactionException`, `RollbackOnlyException`, `NoKeyValueException`, `DriverRequiredException`, and `UnknownDriverException` are now aliases of the classes that are thrown.
+- Register built-in types when `@ngandu-dev/database/types` is imported or a connection is created. Code that called `Type.addType()` for a built-in name must now use `Type.overrideType()`, or remove the call.
+- Stop deriving SQL from class names, which minification renamed. Defaults such as `CURRENT_TIMESTAMP` are no longer quoted as strings, and MariaDB platforms are recognised in the published build.
+- Preserve class names in the published build, so `error.name` is meaningful.
+- Share classes and the type registry between entry points in the CommonJS build.
+- Test the built package in both module formats before publishing.
+
 ## 3.0.6
 
 ### Patch Changes

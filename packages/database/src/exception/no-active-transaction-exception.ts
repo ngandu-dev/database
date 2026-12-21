@@ -1,3 +1,1 @@
-import { NoActiveTransaction } from "./no-active-transaction";
-
-export class NoActiveTransactionException extends NoActiveTransaction {}
+export { NoActiveTransaction as NoActiveTransactionException } from "./no-active-transaction";

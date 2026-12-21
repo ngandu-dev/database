@@ -1,3 +1,1 @@
-import { NoKeyValue } from "./no-key-value";
-
-export class NoKeyValueException extends NoKeyValue {}
+export { NoKeyValue as NoKeyValueException } from "./no-key-value";
