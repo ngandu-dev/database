@@ -1,5 +1,12 @@
 # @ngandu-dev/database-mcp
 
+## 1.0.6
+
+### Patch Changes
+
+- Updated dependencies
+  - @ngandu-dev/database@3.0.9
+
 ## 1.0.5
 
 ### Patch Changes

@@ -31,7 +31,6 @@ import type { AbstractSchemaManager } from "./schema/abstract-schema-manager";
 import { DefaultSchemaManagerFactory } from "./schema/default-schema-manager-factory";
 import type { SchemaManagerFactory } from "./schema/schema-manager-factory";
 import type { ServerVersionProvider } from "./server-version-provider";
-import { Parser } from "./sql/parser";
 import type { SQLParser } from "./sql/parser/sql-parser";
 import type { Visitor } from "./sql/parser/visitor";
 import { Statement } from "./statement";
@@ -178,6 +177,7 @@ export class Connection {
     types: QueryParameterTypes = [],
   ): Promise<Result> {
     await this.connect();
+    await this.resolveDatabasePlatform();
     const query = this.resolveQuery(queryOrSql, params, types);
     const [boundParams, boundTypes] = this.normalizeParameters(query.parameters, query.types);
     const compiledQuery = this.compileQuery(query.sql, boundParams, boundTypes);
@@ -202,6 +202,7 @@ export class Connection {
     types: QueryParameterTypes = [],
   ): Promise<number> {
     await this.connect();
+    await this.resolveDatabasePlatform();
     const query = this.resolveQuery(queryOrSql, params, types);
     const [boundParams, boundTypes] = this.normalizeParameters(query.parameters, query.types);
     const compiledQuery = this.compileQuery(query.sql, boundParams, boundTypes);
@@ -885,7 +886,7 @@ export class Connection {
   }
 
   private getParser(): SQLParser {
-    this.parser ??= new Parser(true);
+    this.parser ??= this.getDatabasePlatform().createSQLParser();
     return this.parser;
   }
 

@@ -1,5 +1,13 @@
 # @ngandu-dev/database
 
+## 3.0.9
+
+### Patch Changes
+
+- Stop the logging middleware from exposing credentials. Passwords, tokens, keys, and connection strings are redacted at any depth, including primary and replica settings and URLs, and clients and pools are logged by class name only. If you log connections, check whether existing logs contain credentials.
+- Parse string literals with the rules of the connected platform. Parameters after a literal ending in a backslash, such as `'C:\'`, were missed on PostgreSQL, SQLite, and SQL Server.
+- Resolve the platform before the first write of a primary/replica connection, which failed with "Database platform is not resolved yet" when it used a query builder or typed parameters.
+
 ## 3.0.8
 
 ### Patch Changes

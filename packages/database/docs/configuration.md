@@ -207,7 +207,8 @@ const conn = DriverManager.getConnection({ driver: "mssql", pool }, configuratio
 
 Supported built-in middlewares:
 
-- Logging (`@ngandu-dev/database/logging`)
+- Logging (`@ngandu-dev/database/logging`): redacts credentials in connection parameters. Bound statement parameters are
+  logged as they are, at `debug` level.
 - Portability (`@ngandu-dev/database/portability`)
 
 Auto-commit Default

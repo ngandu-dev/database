@@ -4,6 +4,7 @@ import { MySQLSchemaManager } from "../schema/mysql-schema-manager";
 import type { TableDiff } from "../schema/table-diff";
 import { DefaultSelectSQLBuilder } from "../sql/builder/default-select-sql-builder";
 import { SelectSQLBuilder } from "../sql/builder/select-sql-builder";
+import { Parser } from "../sql/parser";
 import { TransactionIsolationLevel } from "../transaction-isolation-level";
 import { Types } from "../types/types";
 import { AbstractPlatform } from "./abstract-platform";
@@ -12,6 +13,10 @@ import type { KeywordList } from "./keywords/keyword-list";
 import { MySQLKeywords } from "./keywords/mysql-keywords";
 
 export abstract class AbstractMySQLPlatform extends AbstractPlatform {
+  public override createSQLParser(): Parser {
+    return new Parser(true);
+  }
+
   /** @internal */
   public isMariaDB(): boolean {
     return false;

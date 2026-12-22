@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PrimaryReadReplicaConnection } from "../../connections/primary-read-replica-connection";
 import type { Driver } from "../../driver";
 import type {
   ExceptionConverter,
@@ -10,6 +11,7 @@ import type { Connection as DriverConnection } from "../../driver/connection";
 import { DriverManager } from "../../driver-manager";
 import { DriverException } from "../../exception/driver-exception";
 import { MySQLPlatform } from "../../platforms/mysql-platform";
+import { Types } from "../../types/types";
 
 class NoopExceptionConverter implements ExceptionConverter {
   public convert(error: unknown, context: ExceptionConverterContext): DriverException {
@@ -115,6 +117,13 @@ function createPrimaryReplicaConnection(driver: SpyDriver, keepReplica = false) 
     primary: { role: "primary" },
     replica: [{ role: "replica" }],
   });
+}
+
+class AsyncPlatformDriver extends SpyDriver {
+  public override getDatabasePlatform(): MySQLPlatform {
+    // Drivers that ask the server for its version return a promise.
+    return Promise.resolve(new MySQLPlatform()) as unknown as MySQLPlatform;
+  }
 }
 
 describe("PrimaryReadReplicaConnection", () => {
@@ -328,5 +337,20 @@ describe("PrimaryReadReplicaConnection", () => {
     await connection.ensureConnectedToPrimary();
     expect(connection.isConnectedToPrimary()).toBe(true);
     expect(driver.connectParams.map((params) => params.role)).toEqual(["primary", "primary"]);
+  });
+
+  it("resolves the platform before a first write that needs it", async () => {
+    const driver = new AsyncPlatformDriver();
+    const connection = DriverManager.getConnection({
+      driverInstance: driver,
+      primary: { role: "primary" },
+      replica: [{ role: "replica" }],
+      wrapperClass: PrimaryReadReplicaConnection,
+    });
+
+    await connection.executeStatement("INSERT INTO t (id) VALUES (?)", [1], [Types.INTEGER]);
+
+    expect(driver.connections.map((physical) => physical.role)).toEqual(["primary"]);
+    expect(driver.connections[0]?.execSql).toEqual(["INSERT INTO t (id) VALUES (?)"]);
   });
 });

@@ -103,4 +103,18 @@ describe("SQL Parser", () => {
       visitor.tokens.filter((token) => token.kind === "named").map((token) => token.value),
     ).toEqual([":id"]);
   });
+
+  it.each([
+    ["a literal ending in a backslash", "SELECT 'C:\\', :id, 'x', :name"],
+    ["a PostgreSQL escape string", "SELECT E'it\\'s :ignored', e'a''b\\'', :id, 'x', :name"],
+    ["an identifier ending in e", "SELECT * FROM t WHERE name='C:\\' AND id=:id AND 'x' <> :name"],
+  ])("finds parameters after %s in ANSI mode", (_description, sql) => {
+    const visitor = new CollectingVisitor();
+
+    new Parser(false).parse(sql, visitor);
+
+    expect(
+      visitor.tokens.filter((token) => token.kind === "named").map((token) => token.value),
+    ).toEqual([":id", ":name"]);
+  });
 });

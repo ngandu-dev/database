@@ -6,6 +6,8 @@ const SPECIAL_CHARS = String.raw`:\?'"\[\-\/\``;
 
 const BACKTICK_IDENTIFIER = String.raw`\`[^\`]*\``;
 const BRACKET_IDENTIFIER = String.raw`(?<!\b[Aa][Rr][Rr][Aa][Yy])\[(?:[^\]])*\]`;
+// E'...' is the one PostgreSQL literal in which a backslash escapes the next character.
+const POSTGRESQL_ESCAPE_STRING = String.raw`(?<=(?<![a-zA-Z0-9_$])[eE])'(?:\\.|''|[^'\\])*'`;
 const MULTICHAR = ":{2,}";
 const ESCAPED_QUESTION = String.raw`\?\?`;
 const NAMED_PARAMETER = ":[a-zA-Z0-9_]+";
@@ -25,7 +27,11 @@ export class Parser implements SQLParser {
   constructor(mySQLStringEscaping = true) {
     const stringPatterns = mySQLStringEscaping
       ? [this.getMySQLStringLiteralPattern("'"), this.getMySQLStringLiteralPattern('"')]
-      : [this.getAnsiSQLStringLiteralPattern("'"), this.getAnsiSQLStringLiteralPattern('"')];
+      : [
+          POSTGRESQL_ESCAPE_STRING,
+          this.getAnsiSQLStringLiteralPattern("'"),
+          this.getAnsiSQLStringLiteralPattern('"'),
+        ];
 
     const sqlPattern = `(${[
       ...stringPatterns,

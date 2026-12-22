@@ -4,6 +4,7 @@ import type { Connection as DriverConnection } from "../driver/connection";
 import type { ServerVersionProvider } from "../server-version-provider";
 import { Connection } from "./connection";
 import type { Logger } from "./logger";
+import { redactConnectionParams } from "./redact-connection-params";
 
 export class Driver implements DriverInterface {
   constructor(
@@ -13,7 +14,7 @@ export class Driver implements DriverInterface {
 
   public async connect(params: Record<string, unknown>): Promise<DriverConnection> {
     this.logger.info("Connecting with parameters {params}", {
-      params: this.maskPassword(params),
+      params: redactConnectionParams(params),
     });
 
     const connection = await this.driver.connect(params);
@@ -28,16 +29,5 @@ export class Driver implements DriverInterface {
     versionProvider: ServerVersionProvider,
   ): ReturnType<DriverInterface["getDatabasePlatform"]> {
     return this.driver.getDatabasePlatform(versionProvider);
-  }
-
-  private maskPassword(params: Record<string, unknown>): Record<string, unknown> {
-    if (!Object.hasOwn(params, "password")) {
-      return { ...params };
-    }
-
-    return {
-      ...params,
-      password: "<redacted>",
-    };
   }
 }
